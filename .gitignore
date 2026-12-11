@@ -1,0 +1,14 @@
+.tooling/
+.vs/
+**/bin/
+**/obj/
+TestResults/
+artifacts/
+*.user
+*.log
+*.pfx
+*.key
+.env
+.env.*
+configuration.json
+configuration.json.*

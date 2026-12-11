@@ -1,0 +1,51 @@
+<Window x:Class="EM.Desktop.ApplicationDetailsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        Title="Application details" Width="720" Height="690" MinWidth="500" MinHeight="430"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" FontFamily="Segoe UI Variable Text"
+        Background="{DynamicResource EmCanvas}" Foreground="{DynamicResource EmText}">
+    <Grid Margin="20">
+        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="{Binding Name}" FontFamily="{StaticResource EmDisplayFont}" FontSize="29" FontWeight="SemiBold"/>
+                <TextBlock x:Name="StatusText" Style="{StaticResource EmMutedText}" Margin="0,4,0,12"/>
+                <Border Style="{StaticResource EmCard}" Margin="0,0,0,11">
+                    <StackPanel>
+                        <TextBlock Text="Identity and lifecycle" Style="{StaticResource EmSection}" Margin="0,0,0,8"/>
+                        <TextBox x:Name="IdentityText" IsReadOnly="True" TextWrapping="Wrap" BorderThickness="0"
+                                 Background="Transparent" Padding="0" AutomationProperties.Name="Application identity"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource EmCard}" Margin="0,0,0,11">
+                    <StackPanel>
+                        <TextBlock Text="Associated processes and windows" Style="{StaticResource EmSection}" Margin="0,0,0,8"/>
+                        <ItemsControl x:Name="ProcessList">
+                            <ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2,0,3"/></DataTemplate></ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource EmCard}">
+                    <StackPanel>
+                        <TextBlock Text="Recognition settings" Style="{StaticResource EmSection}" Margin="0,0,0,9"/>
+                        <TextBlock Text="Additional executable paths (one per line)" Style="{StaticResource EmMutedText}"/>
+                        <TextBox x:Name="RelatedExecutables" MinHeight="50" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                                 Margin="0,4,0,10" AutomationProperties.Name="Additional executable paths"/>
+                        <TextBlock Text="Notes" Style="{StaticResource EmMutedText}"/>
+                        <TextBox x:Name="NotesInput" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="48" Margin="0,4,0,0"
+                                 AutomationProperties.Name="Application notes"/>
+                        <CheckBox x:Name="PinInput" Content="Show on Overview" Margin="0,10,0,0"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+        <DockPanel Grid.Row="1" Margin="0,12,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
+                <ui:Button Content="Save" Appearance="Primary" Click="SaveClick" Margin="0,0,7,0"/>
+                <Button Content="Close" IsCancel="True" Padding="12,4"/>
+            </StackPanel>
+            <TextBlock x:Name="ErrorText" Style="{StaticResource EmMutedText}" VerticalAlignment="Center"/>
+        </DockPanel>
+    </Grid>
+</Window>

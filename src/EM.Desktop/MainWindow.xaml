@@ -1,0 +1,505 @@
+<ui:FluentWindow x:Class="EM.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:local="clr-namespace:EM.Desktop"
+        xmlns:core="clr-namespace:EM.Core;assembly=EM.Core"
+        Title="Environment Manager" Width="1180" Height="685" MinWidth="820" MinHeight="570"
+        WindowStartupLocation="CenterScreen" ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica"
+        FontFamily="Segoe UI Variable Text" FontSize="13" Foreground="{DynamicResource EmText}"
+        Loaded="WindowLoaded" Closing="WindowClosing" PreviewMouseDown="CommitModeNameOnOutsideClick">
+    <ui:FluentWindow.Resources>
+        <local:PageVisibilityConverter x:Key="PageVisibility"/>
+        <ContextMenu x:Key="ApplicationActionsMenu">
+            <MenuItem Header="Details" Tag="Details"/>
+            <Separator/>
+            <MenuItem Header="Start" Tag="{x:Static core:DesiredState.Running}"/>
+            <MenuItem Header="Close windows" Tag="{x:Static core:DesiredState.CloseWindows}"/>
+            <MenuItem Header="Exit app" Tag="{x:Static core:DesiredState.ExitApplication}"/>
+        </ContextMenu>
+        <ContextMenu x:Key="ModeActionsMenu" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+            <MenuItem Header="Rename" Tag="Rename"/>
+            <MenuItem Header="Duplicate" Tag="Duplicate"/>
+            <MenuItem Header="Delete" Tag="Delete"/>
+        </ContextMenu>
+    </ui:FluentWindow.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="38"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <ui:TitleBar Title="Environment Manager" Padding="14,0,0,0"/>
+        <Grid Grid.Row="1" Background="{DynamicResource EmCanvas}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="202"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Border Background="{DynamicResource EmRail}" BorderBrush="{DynamicResource EmLine}" BorderThickness="0,0,1,0">
+                <DockPanel Margin="13,18,13,14" LastChildFill="False">
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="5,2,0,27">
+                        <Border Width="34" Height="34" CornerRadius="9" Background="{DynamicResource EmAccent}">
+                            <TextBlock Text="EM" Foreground="{DynamicResource EmSurface}" FontWeight="Bold" FontSize="13"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Margin="9,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="Environment" FontWeight="SemiBold" FontSize="15"/>
+                            <TextBlock Text="Manager" Style="{StaticResource EmMutedText}" FontSize="12"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <ListBox DockPanel.Dock="Top" Background="Transparent" BorderThickness="0"
+                             SelectedIndex="{Binding Page}" ItemContainerStyle="{StaticResource EmNavItem}"
+                             AutomationProperties.Name="Pages">
+                        <ListBoxItem><StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Home24" Margin="0,0,9,0"/><TextBlock Text="Overview"/></StackPanel></ListBoxItem>
+                        <ListBoxItem><StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Apps24" Margin="0,0,9,0"/><TextBlock Text="Applications"/></StackPanel></ListBoxItem>
+                        <ListBoxItem><StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Layer24" Margin="0,0,9,0"/><TextBlock Text="Modes"/></StackPanel></ListBoxItem>
+                        <ListBoxItem><StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="History24" Margin="0,0,9,0"/><TextBlock Text="Activity"/></StackPanel></ListBoxItem>
+                        <ListBoxItem><StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Settings24" Margin="0,0,9,0"/><TextBlock Text="Settings"/></StackPanel></ListBoxItem>
+                    </ListBox>
+                    <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource EmLine}" Padding="6,10,6,0">
+                        <StackPanel>
+                            <TextBlock Text="Last applied mode" Style="{StaticResource EmMutedText}" FontSize="11"/>
+                            <TextBlock Text="{Binding LastMode}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </DockPanel>
+            </Border>
+
+            <Grid Grid.Column="1" Margin="26,19,26,13">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <DockPanel Margin="0,0,0,17">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="10,4,0,0">
+                        <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" Click="RefreshClick" IsEnabled="{Binding Ready}" Margin="0,0,7,0"/>
+                        <ui:Button Content="Cancel operation" Click="CancelClick">
+                            <ui:Button.Style>
+                                <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers><DataTrigger Binding="{Binding Busy}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                                </Style>
+                            </ui:Button.Style>
+                        </ui:Button>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="{Binding PageTitle}" FontSize="34" FontFamily="{StaticResource EmDisplayFont}" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding PageDescription}" Style="{StaticResource EmMutedText}" Margin="1,3,0,0"/>
+                    </StackPanel>
+                </DockPanel>
+                <Grid Grid.Row="1" IsEnabled="{Binding Ready}">
+                    <Grid Visibility="{Binding Page, Converter={StaticResource PageVisibility}, ConverterParameter=0}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <Border Background="{DynamicResource EmTint}" BorderBrush="{DynamicResource EmLine}"
+                                        BorderThickness="1" Padding="19,17" CornerRadius="14">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="2*"/>
+                                            <ColumnDefinition Width="3*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Last applied mode" Foreground="{DynamicResource EmAccent}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding LastMode}" FontSize="27" FontWeight="SemiBold"
+                                                       FontFamily="{StaticResource EmDisplayFont}" Margin="0,3,0,4" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding Conformance}" Style="{StaticResource EmMutedText}"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Margin="18,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Text="Switch mode" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                            <ScrollViewer MaxHeight="114" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                                <ItemsControl x:Name="QuickModeButtons" ItemsSource="{Binding QuickModes}"
+                                                              AutomationProperties.Name="Switch mode">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <WrapPanel/>
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <ui:Button Tag="{Binding Mode}" Click="QuickApplyClick" MinWidth="72" MaxWidth="190"
+                                                                       Margin="0,0,7,6" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}">
+                                                                <ui:Button.Style>
+                                                                    <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsLastApplied}" Value="True">
+                                                                                <Setter Property="Appearance" Value="Primary"/>
+                                                                                <Setter Property="AutomationProperties.HelpText" Value="Last applied mode"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </ui:Button.Style>
+                                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                                            </ui:Button>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </ScrollViewer>
+                                            <ui:Button Content="Create mode" Icon="{ui:SymbolIcon Add24}" Click="CreateFirstModeClick"
+                                                       Appearance="Primary" HorizontalAlignment="Left">
+                                                <ui:Button.Style>
+                                                    <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding HasItems, ElementName=QuickModeButtons}" Value="False">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </ui:Button.Style>
+                                            </ui:Button>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <UniformGrid Columns="3" Margin="0,12,0,11">
+                                    <Border Style="{StaticResource EmCard}" Margin="0,0,6,0">
+                                        <StackPanel><TextBlock Text="Running applications" Style="{StaticResource EmMutedText}"/><TextBlock Text="{Binding RunningCount}" Style="{StaticResource EmMetric}"/></StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource EmCard}" Margin="6,0,6,0">
+                                        <StackPanel><TextBlock Text="To start for mode" Style="{StaticResource EmMutedText}"/><TextBlock Text="{Binding StartCount}" Style="{StaticResource EmMetric}"/></StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource EmCard}" Margin="6,0,0,0">
+                                        <StackPanel><TextBlock Text="To close for mode" Style="{StaticResource EmMutedText}"/><TextBlock Text="{Binding CloseCount}" Style="{StaticResource EmMetric}"/></StackPanel>
+                                    </Border>
+                                </UniformGrid>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Border Style="{StaticResource EmCard}" Margin="0,0,6,0">
+                                        <StackPanel>
+                                            <TextBlock Text="System usage" Style="{StaticResource EmSection}" Margin="0,0,0,11"/>
+                                            <UniformGrid Columns="2">
+                                                <StackPanel><TextBlock Text="CPU" Style="{StaticResource EmMutedText}"/><TextBlock Text="{Binding SystemCpu}" FontSize="23" FontWeight="SemiBold"/></StackPanel>
+                                                <StackPanel><TextBlock Text="Memory" Style="{StaticResource EmMutedText}"/><TextBlock Text="{Binding SystemMemory}" FontSize="23" FontWeight="SemiBold"/></StackPanel>
+                                            </UniformGrid>
+                                            <TextBlock Text="{Binding SystemMemoryDetail}" Style="{StaticResource EmMutedText}" Margin="0,7,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="1" Style="{StaticResource EmCard}" Margin="6,0,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="Latest activity" Style="{StaticResource EmSection}"/>
+                                            <TextBlock Text="{Binding LastActivity}" Style="{StaticResource EmMutedText}" Margin="0,11,0,11"/>
+                                            <WrapPanel>
+                                                <ui:Button Content="View activity" Click="OpenActivityClick" Margin="0,0,6,4"/>
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                <Border Style="{StaticResource EmCard}" Margin="0,12,0,0">
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <ui:Button DockPanel.Dock="Right" Content="Manage apps" Click="OpenAppsClick"/>
+                                            <TextBlock Text="Pinned applications" Style="{StaticResource EmSection}" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                        <TextBlock Text="Pin an application from its details to find it here." Margin="0,7,0,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource EmMutedText}">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers><DataTrigger Binding="{Binding QuickApps.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <ItemsControl ItemsSource="{Binding QuickApps}" Margin="0,6,0,0">
+                                            <ItemsControl.ItemTemplate><DataTemplate>
+                                                <DockPanel Margin="0,3,0,0">
+                                                    <ui:Button DockPanel.Dock="Right" Content="Start" Tag="{Binding}" Click="QuickAppStartClick"/>
+                                                    <Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="19" Height="19" Margin="0,0,8,0"/>
+                                                    <TextBlock VerticalAlignment="Center">
+                                                        <Run Text="{Binding Name, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding State, Mode=OneWay}"/>
+                                                    </TextBlock>
+                                                </DockPanel>
+                                            </DataTemplate></ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <Grid Visibility="{Binding Page, Converter={StaticResource PageVisibility}, ConverterParameter=1}">
+                        <DockPanel>
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,9">
+                                <ui:TextBox PlaceholderText="Search by name or ID" Text="{Binding AppSearch, UpdateSourceTrigger=PropertyChanged}"
+                                            Width="200" Margin="0,0,7,5" AutomationProperties.Name="Search applications or processes"/>
+                                <ComboBox ItemsSource="{Binding Filters}" SelectedItem="{Binding AppFilter}" MinWidth="95"
+                                          Margin="0,0,7,5" AutomationProperties.Name="Application filter"/>
+                                <ui:Button Content="Add app" Icon="{ui:SymbolIcon Add24}" Click="AddAppClick" Margin="0,0,0,5"/>
+                            </WrapPanel>
+                            <TabControl x:Name="ApplicationsTabs" SelectedIndex="{Binding ApplicationsTab}" SelectionChanged="ApplicationsTabChanged">
+                                <TabItem Header="Applications">
+                                    <DataGrid Style="{StaticResource EmDataGrid}" ItemsSource="{Binding Applications}" IsReadOnly="True"
+                                              AutomationProperties.Name="Application registry">
+                                        <DataGrid.RowStyle>
+                                            <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                                                <Setter Property="Background" Value="{DynamicResource EmSurface}"/>
+                                                <Setter Property="ContextMenu" Value="{StaticResource ApplicationActionsMenu}"/>
+                                            </Style>
+                                        </DataGrid.RowStyle>
+                                        <DataGrid.Columns>
+                                            <DataGridTemplateColumn Header="Application" Width="2*" MinWidth="125" SortMemberPath="Name">
+                                                <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="5,0,0,0">
+                                                        <Image Source="{Binding Icon}" Width="19" Height="19" Margin="0,0,8,0"/>
+                                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                                            </DataGridTemplateColumn>
+                                            <DataGridTextColumn Header="State" Binding="{Binding State}" Width="120"/>
+                                            <DataGridTextColumn Header="Type" Binding="{Binding Kind}" Width="120"/>
+                                            <DataGridTextColumn Header="CPU" Binding="{Binding Cpu}" SortMemberPath="CpuPercent" Width="66"/>
+                                            <DataGridTextColumn Header="Σ working set" Binding="{Binding Memory}" SortMemberPath="WorkingSet" Width="110"/>
+                                            <DataGridTextColumn Header="PIDs" Binding="{Binding Processes}" Width="52"/>
+                                            <DataGridTextColumn Header="Windows" Binding="{Binding Windows}" Width="72"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </TabItem>
+                                <TabItem Header="Processes">
+                                    <DataGrid Style="{StaticResource EmDataGrid}" ItemsSource="{Binding Processes}" IsReadOnly="True" AutomationProperties.Name="Session processes">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="140"/>
+                                            <DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="65"/>
+                                            <DataGridTextColumn Header="State" Binding="{Binding State}" Width="110"/>
+                                            <DataGridTextColumn Header="CPU" Binding="{Binding Cpu}" SortMemberPath="CpuPercent" Width="65"/>
+                                            <DataGridTextColumn Header="Working set" Binding="{Binding Memory}" SortMemberPath="Process.WorkingSet" Width="95"/>
+                                            <DataGridTextColumn Header="Private memory" Binding="{Binding PrivateMemory}" SortMemberPath="Process.PrivateMemory" Width="110"/>
+                                            <DataGridTextColumn Header="Started" Binding="{Binding Started}" SortMemberPath="Process.StartedAt" Width="140"/>
+                                            <DataGridTextColumn Header="Windows" Binding="{Binding Windows}" Width="70"/>
+                                            <DataGridTextColumn Header="Executable path" Binding="{Binding Path}" Width="310"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </TabItem>
+                            </TabControl>
+                        </DockPanel>
+                    </Grid>
+
+                    <Grid Visibility="{Binding Page, Converter={StaticResource PageVisibility}, ConverterParameter=2}">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="159"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource EmCard}" Padding="11" Margin="0,0,9,0">
+                                <DockPanel>
+                                    <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+                                        <ui:Button x:Name="NewModeButton" Content="New mode" Icon="{ui:SymbolIcon Add24}" Click="NewModeClick"
+                                                   HorizontalAlignment="Stretch"/>
+                                        <ui:TextBox x:Name="NewModeInput" Visibility="Collapsed" PlaceholderText="Mode name" MaxLength="80"
+                                                    PreviewKeyDown="ModeNameKeyDown" LostKeyboardFocus="ModeNameLostFocus"
+                                                    AutomationProperties.Name="New mode name"/>
+                                    </Grid>
+                                    <ListBox x:Name="SavedModes" ItemsSource="{Binding Modes}" SelectedItem="{Binding SelectedMode, Mode=TwoWay}"
+                                             PreviewMouseLeftButtonUp="ModeClicked"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                             AutomationProperties.Name="Saved modes" Background="Transparent" BorderThickness="0">
+                                        <ListBox.ItemContainerStyle>
+                                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource EmNavItem}">
+                                                <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+                                                <Setter Property="ContextMenu" Value="{StaticResource ModeActionsMenu}"/>
+                                            </Style>
+                                        </ListBox.ItemContainerStyle>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid>
+                                                    <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Visibility, ElementName=RenameModeInput}" Value="Visible">
+                                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    <ui:TextBox x:Name="RenameModeInput" Visibility="Collapsed" MinWidth="0" MaxLength="80"
+                                                                AutomationProperties.Name="Rename mode"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </DockPanel>
+                            </Border>
+                            <DockPanel Grid.Column="1">
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
+                                        <ui:Button Content="Import" Click="ImportModeClick" Margin="0,0,7,0"/>
+                                        <ui:Button Content="Export" Click="ExportModeClick">
+                                            <ui:Button.Style>
+                                                <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding SelectedMode}" Value="{x:Null}">
+                                                            <Setter Property="IsEnabled" Value="False"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </ui:Button.Style>
+                                        </ui:Button>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding SelectedMode.Name}" TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold"/>
+                                </DockPanel>
+                                <Grid>
+                                <TextBlock Text="Select a mode or create one to edit its rules." Margin="2,10,0,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource EmMutedText}">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedMode}" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TabControl x:Name="ModeTabs">
+                                    <TabControl.Style>
+                                        <Style TargetType="TabControl" BasedOn="{StaticResource {x:Type TabControl}}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedMode}" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TabControl.Style>
+                                    <TabItem Header="Rules">
+                                        <DockPanel>
+                                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,5">
+                                                <ui:TextBox Width="154" PlaceholderText="Filter applications" Text="{Binding RuleSearch, UpdateSourceTrigger=PropertyChanged}"
+                                                            Margin="0,0,7,4" AutomationProperties.Name="Filter mode applications"/>
+                                                <ComboBox x:Name="BulkTarget" ItemsSource="{Binding Targets}" DisplayMemberPath="Text" SelectedIndex="0"
+                                                          Width="140" Margin="0,0,7,4" AutomationProperties.Name="Bulk rule target"/>
+                                                <ui:Button Content="Set selected" Click="BulkTargetClick" Margin="0,0,0,4"/>
+                                            </WrapPanel>
+                                            <DataGrid x:Name="RuleGrid" Style="{StaticResource EmDataGrid}" ItemsSource="{Binding Rules}"
+                                                      SelectionMode="Extended" IsReadOnly="True" CanUserSortColumns="False"
+                                                      AutomationProperties.Name="Mode application rules">
+                                                <DataGrid.Columns>
+                                                    <DataGridTextColumn Header="Application" Binding="{Binding Name}" Width="*" MinWidth="125"/>
+                                                    <DataGridTemplateColumn Header="Target" Width="210">
+                                                        <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                                            <ComboBox ItemsSource="{Binding DataContext.Targets, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                                      SelectedValue="{Binding Target, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" SelectedValuePath="Value"
+                                                                      DisplayMemberPath="Text" MinWidth="115" ToolTip="{Binding TargetDetail}"
+                                                                      AutomationProperties.Name="{Binding Name}"/>
+                                                        </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                                                    </DataGridTemplateColumn>
+                                                </DataGrid.Columns>
+                                            </DataGrid>
+                                        </DockPanel>
+                                    </TabItem>
+                                    <TabItem Header="Execution plan">
+                                        <Grid>
+                                            <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                            <DataGrid Style="{StaticResource EmDataGrid}" ItemsSource="{Binding PlanItems}" IsReadOnly="True"
+                                                      SelectedItem="{Binding SelectedPlanItem, Mode=TwoWay}" SelectionMode="Single"
+                                                      AutomationProperties.Name="Mode execution plan">
+                                                <DataGrid.Columns>
+                                                    <DataGridTextColumn Header="Application" Binding="{Binding Name}" Width="*" MinWidth="125"/>
+                                                    <DataGridTextColumn Header="Target" Binding="{Binding Target}" Width="148"/>
+                                                    <DataGridTextColumn Header="Current state" Binding="{Binding State}" Width="112"/>
+                                                    <DataGridTextColumn Header="Next action" Binding="{Binding Action}" Width="122"/>
+                                                </DataGrid.Columns>
+                                            </DataGrid>
+                                            <Border Grid.Row="1" Style="{StaticResource EmCard}" Margin="0,8,0,0" Padding="12">
+                                                <StackPanel DataContext="{Binding SelectedPlanItem}">
+                                                    <TextBlock Text="{Binding Target, TargetNullValue='Select an application to view target details.', FallbackValue='Select an application to view target details.'}"
+                                                               FontWeight="SemiBold"/>
+                                                    <TextBlock Text="{Binding Description}" Style="{StaticResource EmMutedText}"/>
+                                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource EmMutedText}"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+                                    </TabItem>
+                                    <TabItem Header="Results">
+                                        <DataGrid Style="{StaticResource EmDataGrid}" ItemsSource="{Binding Results}" IsReadOnly="True">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="Application" Binding="{Binding Name}" Width="*"/>
+                                                <DataGridTextColumn Header="Target" Binding="{Binding Target}" Width="128"/>
+                                                <DataGridTextColumn Header="Result" Binding="{Binding Outcome}" Width="116"/>
+                                                <DataGridTextColumn Header="State after" Binding="{Binding After}" Width="112"/>
+                                                <DataGridTextColumn Header="Detail" Binding="{Binding Detail}" Width="205"/>
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                    </TabItem>
+                                </TabControl>
+                                </Grid>
+                            </DockPanel>
+                        </Grid>
+                    </Grid>
+
+                    <Grid Visibility="{Binding Page, Converter={StaticResource PageVisibility}, ConverterParameter=3}">
+                        <DockPanel>
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <ui:TextBox Width="215" PlaceholderText="Search activity" Text="{Binding ActivitySearch, UpdateSourceTrigger=PropertyChanged}"
+                                            Margin="0,0,7,4" AutomationProperties.Name="Search activity"/>
+                                <ComboBox ItemsSource="{Binding ActivityFilters}" SelectedItem="{Binding ActivityFilter}" Width="145"
+                                          Margin="0,0,7,4" AutomationProperties.Name="Activity outcome"/>
+                                <ui:Button Content="Copy details" Click="CopyActivityClick" Margin="0,0,0,4"/>
+                            </WrapPanel>
+                            <DataGrid x:Name="ActivityGrid" Style="{StaticResource EmDataGrid}" ItemsSource="{Binding Activity}" IsReadOnly="True">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Time" Binding="{Binding Time}" SortMemberPath="Entry.StartedAt" Width="135"/>
+                                    <DataGridTextColumn Header="Application / mode" Binding="{Binding Application}" Width="145"/>
+                                    <DataGridTextColumn Header="Result" Binding="{Binding Outcome}" Width="115"/>
+                                    <DataGridTextColumn Header="Source" Binding="{Binding Source}" Width="85"/>
+                                    <DataGridTextColumn Header="Target" Binding="{Binding Target}" Width="122"/>
+                                    <DataGridTextColumn Header="Before" Binding="{Binding Before}" Width="114"/>
+                                    <DataGridTextColumn Header="After" Binding="{Binding After}" Width="114"/>
+                                    <DataGridTextColumn Header="Method" Binding="{Binding Method}" Width="142"/>
+                                    <DataGridTextColumn Header="Detail" Binding="{Binding Detail}" Width="290"/>
+                                    <DataGridTextColumn Header="Duration (ms)" Binding="{Binding Entry.ElapsedMs, StringFormat=F0}" Width="105"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Grid>
+
+                    <Grid Visibility="{Binding Page, Converter={StaticResource PageVisibility}, ConverterParameter=4}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <Border Style="{StaticResource EmCard}" MaxWidth="650" HorizontalAlignment="Stretch">
+                                <StackPanel>
+                                    <TextBlock Text="Appearance" Style="{StaticResource EmSection}" Margin="0,0,0,9"/>
+                                    <TextBlock Text="Theme" Style="{StaticResource EmMutedText}"/>
+                                    <ComboBox x:Name="ThemeInput" ItemsSource="{Binding Themes}" DisplayMemberPath="Text" SelectedValuePath="Value"
+                                              Width="190" HorizontalAlignment="Left"
+                                              Margin="0,3,0,17" AutomationProperties.Name="Theme"/>
+                                    <TextBlock Text="Session and lifecycle" Style="{StaticResource EmSection}" Margin="0,0,0,9"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <StackPanel Margin="0,0,8,0"><TextBlock Text="Refresh interval (seconds)" Style="{StaticResource EmMutedText}"/>
+                                            <ui:TextBox x:Name="RefreshInput" Margin="0,3,0,0" AutomationProperties.Name="Refresh interval in seconds"/></StackPanel>
+                                        <StackPanel Grid.Column="1" Margin="0,0,8,0"><TextBlock Text="Operation timeout (seconds)" Style="{StaticResource EmMutedText}"/>
+                                            <ui:TextBox x:Name="TimeoutInput" Margin="0,3,0,0" AutomationProperties.Name="Operation timeout in seconds"/></StackPanel>
+                                        <StackPanel Grid.Column="2"><TextBlock Text="History entries to retain" Style="{StaticResource EmMutedText}"/>
+                                            <ui:TextBox x:Name="HistoryInput" Margin="0,3,0,0" AutomationProperties.Name="History entries to retain"/></StackPanel>
+                                    </Grid>
+                                    <CheckBox x:Name="TrayInput" Content="Keep EM running in the notification area after closing its window" Margin="0,13,0,0"/>
+                                    <CheckBox x:Name="ConfirmInput" Content="Confirm individual close requests" Margin="0,8,0,13"/>
+                                    <WrapPanel>
+                                        <ui:Button Content="Save settings" Appearance="Primary" Click="SaveSettingsClick" Margin="0,0,7,0"/>
+                                        <ui:Button Content="Exit EM" Click="ExitClick"/>
+                                    </WrapPanel>
+                                    <Border BorderBrush="{DynamicResource EmLine}" BorderThickness="0,1,0,0" Padding="0,16,0,0" Margin="0,18,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="Administrator access" Style="{StaticResource EmSection}" Margin="0,0,0,8"/>
+                                            <CheckBox x:Name="AdministratorInput" Content="Enable administrator access for this session"
+                                                      Click="AdministratorClick" Margin="0,0,0,5"/>
+                                            <CheckBox x:Name="AdministratorStartupInput" Content="Keep enabled when EM starts"
+                                                      Click="AdministratorStartupClick" Margin="24,0,0,7"/>
+                                            <TextBlock x:Name="AdministratorStatus" Text="Off. Supported apps: Task Manager and Windows Features."
+                                                       Style="{StaticResource EmMutedText}" AutomationProperties.LiveSetting="Polite"/>
+                                            <WrapPanel Margin="0,10,0,0">
+                                                <ui:Button x:Name="InstallAdministratorButton" Content="Install administrator access"
+                                                           Click="InstallAdministratorClick" Margin="0,0,7,0"/>
+                                                <ui:Button x:Name="RevokeAdministratorButton" Content="Revoke authorization"
+                                                           Click="RevokeAdministratorClick"/>
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+                <Border Grid.Row="2" BorderBrush="{DynamicResource EmLine}" BorderThickness="0,1,0,0" Margin="0,10,0,0" Padding="0,7,0,0">
+                    <TextBlock Text="{Binding Status}" Style="{StaticResource EmMutedText}" AutomationProperties.LiveSetting="Polite" />
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</ui:FluentWindow>

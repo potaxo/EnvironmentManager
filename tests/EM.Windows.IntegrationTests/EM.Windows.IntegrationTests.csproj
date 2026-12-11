@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/EM.Windows/EM.Windows.csproj" />
+    <ProjectReference Include="../../src/EM.Runtime/EM.Runtime.csproj" />
+    <ProjectReference Include="../EM.Windows.Fixture/EM.Windows.Fixture.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <Target Name="CopyFixture" AfterTargets="Build">
+    <ItemGroup>
+      <FixtureFile Include="../EM.Windows.Fixture/bin/$(Configuration)/net10.0-windows/EM.Windows.Fixture.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(FixtureFile)" DestinationFolder="$(TargetDir)Fixture" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EM.Core/EM.Core.csproj" />
+    <Project Path="src/EM.Windows/EM.Windows.csproj" />
+    <Project Path="src/EM.Runtime/EM.Runtime.csproj" />
+    <Project Path="src/EM.Cli/EM.Cli.csproj" />
+    <Project Path="src/EM.Desktop/EM.Desktop.csproj" />
+    <Project Path="src/EM.AdminBroker/EM.AdminBroker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EM.Core.Tests/EM.Core.Tests.csproj" />
+    <Project Path="tests/EM.Windows.Fixture/EM.Windows.Fixture.csproj" />
+    <Project Path="tests/EM.Windows.IntegrationTests/EM.Windows.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

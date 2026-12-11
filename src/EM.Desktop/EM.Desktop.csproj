@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../EM.Runtime/EM.Runtime.csproj" />
+    <ProjectReference Include="../EM.Windows/EM.Windows.csproj" />
+    <ProjectReference Include="../EM.AdminBroker/EM.AdminBroker.csproj" ReferenceOutputAssembly="false" />
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+  <Target Name="GetAdministratorBrokerFiles">
+    <ItemGroup>
+      <AdministratorBrokerFile Include="../EM.AdminBroker/bin/$(Configuration)/$(TargetFramework)/EM.AdminBroker.exe" />
+      <AdministratorBrokerFile Include="../EM.AdminBroker/bin/$(Configuration)/$(TargetFramework)/EM.AdminBroker.dll" />
+      <AdministratorBrokerFile Include="../EM.AdminBroker/bin/$(Configuration)/$(TargetFramework)/EM.AdminBroker.deps.json" />
+      <AdministratorBrokerFile Include="../EM.AdminBroker/bin/$(Configuration)/$(TargetFramework)/EM.AdminBroker.runtimeconfig.json" />
+    </ItemGroup>
+  </Target>
+  <Target Name="CopyAdministratorBrokerToOutput" AfterTargets="Build" DependsOnTargets="GetAdministratorBrokerFiles">
+    <Copy SourceFiles="@(AdministratorBrokerFile)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="IncludeAdministratorBrokerAssemblyInPublish" BeforeTargets="ComputeFilesToPublish">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="../EM.AdminBroker/bin/$(Configuration)/$(TargetFramework)/EM.AdminBroker.dll">
+        <RelativePath>EM.AdminBroker.dll</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+  <Target Name="BuildProtectedAdministratorLauncher" BeforeTargets="ComputeFilesToPublish"
+          Condition="'$(EMBuildProtectedLauncher)' == 'true'">
+    <PropertyGroup>
+      <ProtectedLauncher>$(IntermediateOutputPath)EM.ProtectedLauncher.exe</ProtectedLauncher>
+    </PropertyGroup>
+    <Exec Command="gcc -municode -mwindows -static -O2 -Wall -Wextra -Werror -Wno-unused-parameter -o &quot;$(ProtectedLauncher)&quot; &quot;../EM.AdminBroker/ProtectedLauncher.c&quot; -lshell32" />
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(ProtectedLauncher)">
+        <RelativePath>EM.ProtectedLauncher.exe</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+</Project>

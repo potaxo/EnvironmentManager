@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>em</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../EM.Runtime/EM.Runtime.csproj" />
+    <ProjectReference Include="../EM.Windows/EM.Windows.csproj" />
+  </ItemGroup>
+</Project>
