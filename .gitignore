@@ -1,4 +1,5 @@
 .tooling/
+/AGENTS.md
 .vs/
 **/bin/
 **/obj/
